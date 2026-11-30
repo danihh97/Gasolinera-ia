@@ -1,5 +1,5 @@
 /* AhorraFuel · Navidad. Se carga solo del 1 dic al 6 ene (o con ?navidad=1). Borrar este archivo = web normal. */
-html.xmas:root{--bg:#0b1f17;--br:#f4c95d;--ac:#f4c95d;--ik:#3a0a0e;--so:rgba(244,201,93,.14);--ln:rgba(244,201,93,.22);--mu:#c3d8cb;--nv-red:#c1121f;--nv-red2:#8f0d18;--nv-gold:#f4c95d;--nv-cream:#fff4dc;--mx:22%;--my:-7%;--mw:48%}
+html.xmas:root{--bg:#0b1f17;--br:#f4c95d;--ac:#f4c95d;--ik:#3a0a0e;--so:rgba(244,201,93,.14);--ln:rgba(244,201,93,.22);--mu:#c3d8cb;--nv-red:#c1121f;--nv-red2:#8f0d18;--nv-gold:#f4c95d;--nv-cream:#fff4dc;--mx:26.5%;--my:-12%;--mw:56%}
 html.xmas{background:#0a1812}
 html.xmas body{background:radial-gradient(circle at 50% -10%,rgba(193,18,31,.34) 0,transparent 40%),radial-gradient(circle at 8% 52%,rgba(16,120,76,.18),transparent 36%),radial-gradient(circle at 94% 78%,rgba(244,201,93,.07),transparent 34%),linear-gradient(180deg,#0b1f17 0%,#0d261c 52%,#0a1812 100%)}
 html.xmas ::selection{background:var(--nv-gold);color:#3a0a0e}
@@ -32,9 +32,14 @@ html.xmas h1 em{background:linear-gradient(90deg,#f4c95d,#ffe9a8 60%,#f4c95d);-w
 html.xmas .eye{color:var(--nv-gold)}
 html.xmas .eye::before{background:linear-gradient(90deg,var(--nv-red),var(--nv-gold))}
 
-/* Mascota con gorro de Papá Noel */
+/* Mascota: gorro de Papá Noel y trineo */
 html.xmas .af-mascot .mas,html.xmas .cta .mas{position:relative;overflow:visible}
-html.xmas .af-mascot .mas::after,html.xmas .cta .mas::after{content:"";position:absolute;left:var(--mx);top:var(--my);width:var(--mw);aspect-ratio:100/80;background:var(--hat) center/contain no-repeat;transform:rotate(-12deg);transform-origin:50% 100%;pointer-events:none;z-index:2}
+html.xmas .af-mascot .mas::after,html.xmas .cta .mas::after{content:"";position:absolute;left:var(--mx);top:var(--my);width:var(--mw);aspect-ratio:150/118;background:var(--hat2) center/contain no-repeat;transform:rotate(-12deg);transform-origin:50% 85%;pointer-events:none;z-index:2}
+html.xmas .af-mascot .afScene{position:relative;flex:none;width:150px;max-width:40vw;margin:0 8px 22px 0}
+html.xmas .af-mascot .afScene .mas{width:100%;max-width:none}
+html.xmas .afSleighFront{position:absolute;left:0;bottom:-10%;width:100%;aspect-ratio:2/1;background:var(--sleigh) center/contain no-repeat;z-index:3;pointer-events:none}
+@media(min-width:900px){html.xmas .af-mascot .afScene{width:200px}}
+@media(max-width:520px){html.xmas .af-mascot-bubble{font-size:14px;padding:11px 13px}}
 html.xmas .af-mascot-bubble{border-color:var(--nv-red);color:#2a0a0e}
 html.xmas .af-mascot-bubble::after{border-left-color:var(--nv-red);border-bottom-color:var(--nv-red)}
 html.xmas .af-mascot-bubble strong{color:var(--nv-red)}
