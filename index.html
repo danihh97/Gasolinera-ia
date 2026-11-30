@@ -59,7 +59,7 @@
 
   <link rel="stylesheet" href="/styles.css?v=20261019">
 <script>if(matchMedia("(display-mode: standalone)").matches||navigator.standalone)document.documentElement.classList.add("is-app")</script>
-<script>(function(){var d=new Date(),m=d.getMonth(),q=location.search,on=(m===11)||(m===0&&d.getDate()<=6);if(/[?&]navidad=1/.test(q))on=true;if(/[?&]navidad=0/.test(q))on=false;if(on)document.documentElement.classList.add("xmas")})()</script>
+<script>(function(){var d=new Date(),m=d.getMonth(),q=location.search,on=(m===11)||(m===0&&d.getDate()<=6);if(/[?&]navidad=1/.test(q))on=true;if(/[?&]navidad=0/.test(q))on=false;if(on){document.documentElement.classList.add("xmas");document.write('<link rel="stylesheet" href="/navidad.css?v=20261130b">')}})()</script>
   <style>
     .ciudades-seo{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 22px}
     .ciudades-seo a{display:inline-block;background:#e8f5e9;color:#1b7a2e;font-weight:700;font-size:.92rem;line-height:1.2;text-decoration:none;padding:10px 14px;border-radius:999px}
@@ -71,27 +71,6 @@
       html.af-has-results .art{display:none!important}
     }
 
-    /* ===== TEMA NAVIDEÑO (solo con html.xmas: 1 dic - 6 ene, o ?navidad=1) ===== */
-    html.xmas h1 em{background:linear-gradient(90deg,#f4c95d,#ffe9a8 60%,#f4c95d);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent}
-    html.xmas header{border-bottom-color:rgba(244,201,93,.3)}
-    html.xmas .cta{background:linear-gradient(135deg,#3f0a10,#7a1520 60%,#2b070b);border:1px solid rgba(244,201,93,.4)}
-    html.xmas .cta p{color:#f2d6d8}
-    html.xmas .cta .btn.w{color:#7a1520}
-    html.xmas footer{border-top-color:rgba(244,201,93,.3)}
-    #afNav{position:relative;display:flex;align-items:center;justify-content:center;min-height:38px;padding:6px 44px 6px 16px;background:linear-gradient(90deg,#3a0a0e,#6e1119 50%,#3a0a0e);border-bottom:1px solid rgba(244,201,93,.35);color:#f6e7c1;font-size:13.5px;font-weight:600;line-height:1.35;text-align:center}
-    #afNav b{color:#f4c95d}
-    #afNavX{position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:0;color:#f6e7c1;font-size:20px;line-height:1;padding:8px 12px;cursor:pointer}
-    .afHatWrap{position:relative;display:inline-block;line-height:0}
-    .afHat{position:absolute;left:var(--hx,17%);top:var(--hy,-12%);width:var(--hw,45%);aspect-ratio:100/80;background:var(--hat) center/contain no-repeat;transform:rotate(-12deg);transform-origin:50% 100%;pointer-events:none;z-index:2}
-    #afSleigh{position:fixed;top:92px;left:0;width:260px;z-index:4;pointer-events:none;transform:translateX(-320px);animation:afFly 16s linear 2.5s 1 both}
-    #afSleigh svg{display:block;width:100%;height:auto;filter:drop-shadow(0 6px 10px rgba(0,0,0,.35));animation:afBob 2.6s ease-in-out infinite}
-    @keyframes afFly{from{transform:translateX(-320px)}to{transform:translateX(calc(100vw + 40px))}}
-    @keyframes afBob{0%,100%{transform:translateY(0) rotate(-1.5deg)}50%{transform:translateY(-7px) rotate(1.5deg)}}
-    @media(max-width:720px){#afSleigh{width:190px;top:80px}}
-    #afSnow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
-    #afSnowBtn{position:fixed;left:12px;bottom:14px;z-index:30;width:38px;height:38px;border-radius:50%;border:1px solid rgba(244,201,93,.45);background:rgba(6,23,19,.85);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);font-size:16px;line-height:1;cursor:pointer}
-    #afSnowBtn[aria-pressed=false]{opacity:.55;filter:grayscale(1)}
-    @media(prefers-reduced-motion:reduce){#afSleigh,#afSnow{display:none!important}}
     html.af-has-results #afPwaInstallCard{display:none!important}
   </style>
 </head>
@@ -414,6 +393,10 @@
     var h=document.createElement("span"); h.className="afHat"; h.setAttribute("aria-hidden","true"); w.appendChild(h);
   }
 
+  /* globo de la mascota con mensaje navideño */
+  var bb=document.getElementById("afMascotBubble");
+  if(bb) bb.innerHTML="🎅 ¡Felices fiestas! Soy la mascota de <strong>AhorraFuel.es</strong><br>🎁 ¿Buscamos la gasolina más barata para tu viaje?";
+
   if(reducir) return;
 
   /* trineo: una sola pasada al cargar */
@@ -441,7 +424,7 @@
   size(); addEventListener("resize",size);
   for(var k=0;k<N;k++) f.push({x:Math.random()*W,y:Math.random()*H,r:.8+Math.random()*1.7,v:.3+Math.random()*.6,o:Math.random()*6});
   function paint(t){
-    x.clearRect(0,0,W,H); x.fillStyle="rgba(255,255,255,.65)";
+    x.clearRect(0,0,W,H); x.fillStyle="rgba(255,255,255,.85)";
     for(var i=0;i<f.length;i++){
       var p=f[i]; p.y+=p.v; p.x+=Math.sin(t/1600+p.o)*.3;
       if(p.y>H+4){ p.y=-4; p.x=Math.random()*W; }

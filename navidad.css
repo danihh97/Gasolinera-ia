@@ -1,0 +1,95 @@
+/* AhorraFuel · Navidad. Se carga solo del 1 dic al 6 ene (o con ?navidad=1). Borrar este archivo = web normal. */
+html.xmas:root{--bg:#0b1f17;--br:#f4c95d;--ac:#f4c95d;--ik:#3a0a0e;--so:rgba(244,201,93,.14);--ln:rgba(244,201,93,.22);--mu:#c3d8cb;--nv-red:#c1121f;--nv-red2:#8f0d18;--nv-gold:#f4c95d;--nv-cream:#fff4dc;--mx:22%;--my:-7%;--mw:48%}
+html.xmas{background:#0a1812}
+html.xmas body{background:radial-gradient(circle at 50% -10%,rgba(193,18,31,.34) 0,transparent 40%),radial-gradient(circle at 8% 52%,rgba(16,120,76,.18),transparent 36%),radial-gradient(circle at 94% 78%,rgba(244,201,93,.07),transparent 34%),linear-gradient(180deg,#0b1f17 0%,#0d261c 52%,#0a1812 100%)}
+html.xmas ::selection{background:var(--nv-gold);color:#3a0a0e}
+
+/* Tarjetas blancas (buscador, vista previa, resultados): acento rojo en vez de verde */
+html.xmas .lt,html.xmas .pv,html.xmas .sum div,html.xmas .st{--br:#b3121f;--so:#fdecee;--ln:#f0dcdc}
+html.xmas .pv .g{color:#287c2e}
+html.xmas .search-card{border:2px solid var(--nv-gold)!important;border-radius:22px;box-shadow:0 18px 44px rgba(0,0,0,.4)}
+html.xmas .pv{border:2px solid var(--nv-gold)}
+
+/* Cabecera con luces */
+html.xmas header{background:linear-gradient(180deg,rgba(60,10,16,.94),rgba(11,31,23,.94))!important;border-bottom:2px solid var(--nv-gold)}
+html.xmas header::after{content:"";position:absolute;left:0;right:0;bottom:-12px;height:10px;pointer-events:none;
+ background:radial-gradient(circle at 8px 5px,#ff4d4d 3.5px,transparent 4.5px) 0 0/48px 10px,radial-gradient(circle at 24px 5px,#ffd166 3.5px,transparent 4.5px) 0 0/48px 10px,radial-gradient(circle at 40px 5px,#5ee08a 3.5px,transparent 4.5px) 0 0/48px 10px;animation:nvTw 2.4s ease-in-out infinite}
+@keyframes nvTw{0%,100%{opacity:1}50%{opacity:.4}}
+html.xmas .wm span{color:var(--nv-gold)}
+html.xmas .af-menu a:hover{color:var(--nv-gold)}
+@media(max-width:860px){html.xmas .af-menu{border-color:rgba(244,201,93,.35)}}
+
+/* Botones */
+html.xmas .btn.p{background:linear-gradient(135deg,#e11d2e,var(--nv-red2));color:#fff;border:1px solid rgba(244,201,93,.75);box-shadow:0 9px 22px rgba(193,18,31,.4)}
+html.xmas .btn.s{background:var(--nv-cream);border:1px solid #ecd9a8;color:#7a1018}
+html.xmas .btn.w{background:var(--nv-cream);color:var(--nv-red2)}
+
+/* Portada */
+html.xmas .hero{position:relative;overflow:hidden;background:radial-gradient(60% 70% at 88% 0%,rgba(193,18,31,.34),transparent 70%),radial-gradient(50% 55% at 0% 0%,rgba(244,201,93,.14),transparent 70%)}
+html.xmas .hero::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.5;background:radial-gradient(circle,#fff 1.2px,transparent 1.8px) 0 0/96px 96px,radial-gradient(circle,rgba(255,255,255,.7) 1px,transparent 1.6px) 48px 34px/72px 72px}
+html.xmas .hero .wrap{position:relative;z-index:1}
+html.xmas h1 em{background:linear-gradient(90deg,#f4c95d,#ffe9a8 60%,#f4c95d);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent}
+html.xmas .eye{color:var(--nv-gold)}
+html.xmas .eye::before{background:linear-gradient(90deg,var(--nv-red),var(--nv-gold))}
+
+/* Mascota con gorro de Papá Noel */
+html.xmas .af-mascot .mas,html.xmas .cta .mas{position:relative;overflow:visible}
+html.xmas .af-mascot .mas::after,html.xmas .cta .mas::after{content:"";position:absolute;left:var(--mx);top:var(--my);width:var(--mw);aspect-ratio:100/80;background:var(--hat) center/contain no-repeat;transform:rotate(-12deg);transform-origin:50% 100%;pointer-events:none;z-index:2}
+html.xmas .af-mascot-bubble{border-color:var(--nv-red);color:#2a0a0e}
+html.xmas .af-mascot-bubble::after{border-left-color:var(--nv-red);border-bottom-color:var(--nv-red)}
+html.xmas .af-mascot-bubble strong{color:var(--nv-red)}
+
+/* Secciones */
+html.xmas .stats{background:linear-gradient(135deg,rgba(143,13,24,.85),rgba(60,8,14,.9));border-block:2px solid var(--nv-gold)}
+html.xmas .alt{position:relative;background:rgba(193,18,31,.07)}
+html.xmas .alt::before{content:"";position:absolute;left:0;right:0;top:0;height:6px;background:repeating-linear-gradient(-45deg,var(--nv-red) 0 12px,#fff 12px 24px);opacity:.9}
+html.xmas .grid .card{background:rgba(255,255,255,.055);border:1px solid rgba(244,201,93,.25);border-top:4px solid var(--nv-red);border-radius:20px;transition:transform .2s,box-shadow .2s}
+html.xmas .grid .card:nth-child(even){border-top-color:#2e9d5d}
+html.xmas .grid .card:hover{transform:translateY(-4px);box-shadow:0 16px 34px rgba(0,0,0,.35)}
+html.xmas .ic{background:linear-gradient(135deg,#e11d2e,var(--nv-red2));color:#fff;border-radius:50%;box-shadow:0 0 0 3px rgba(255,255,255,.9),0 0 0 5px var(--nv-gold)}
+html.xmas .ic svg{stroke:#fff}
+html.xmas .chips a,html.xmas .ciudades-seo a{border:1.5px solid rgba(244,201,93,.4);background:rgba(255,255,255,.06);color:var(--nv-cream)}
+html.xmas .chips a:hover{background:var(--nv-red);border-color:var(--nv-red);color:#fff}
+html.xmas .ciudades-seo a{background:#fff3d6;color:#7a1018;border-color:#ecd9a8}
+html.xmas .ciudades-seo a:hover{background:#ffe7a8}
+html.xmas details{border-color:rgba(244,201,93,.3)}
+html.xmas .cta{background:linear-gradient(135deg,#3f0a10,#8f0d18 60%,#2b070b);border:2px solid var(--nv-gold);box-shadow:0 18px 44px rgba(143,13,24,.4)}
+html.xmas .cta p{color:#f6d9dc}
+html.xmas .seo-keyword{color:#8f0d18;border-color:#ecd9a8;background:#fff8e8}
+html.xmas .seo-content h2{color:#3a0a0e}
+
+/* Resultados de gasolineras */
+html.xmas .best-card{background:linear-gradient(135deg,#3f0a10,#8f0d18)}
+html.xmas .best-card::after{background:rgba(244,201,93,.2)}
+html.xmas .best-label{color:var(--nv-gold)}
+html.xmas .results .position{background:#fde9ea!important;color:#a30f1b!important}
+html.xmas .results .map-button{background:#fde9ea!important;color:#a30f1b!important}
+html.xmas .results .distance,html.xmas .results .option-distance,html.xmas .results .option-distance *{color:#8f0d18!important;-webkit-text-fill-color:#8f0d18!important}
+html.xmas .results .station{border-left:5px solid var(--nv-red)!important}
+html.xmas .af-collecting-thanks{color:#a30f1b}
+
+/* Cookies y app */
+html.xmas .cookie-accept,html.xmas .cookie-save,html.xmas .cookie-toggle.on{background:var(--nv-red)}
+html.xmas .cookie-links a,html.xmas .cookie-required,html.xmas .cookie-manage{color:#a30f1b}
+html.xmas #afPwaInstallButton{background:linear-gradient(135deg,#e11d2e,var(--nv-red2))}
+html.xmas #afPwaInstallCard{border-color:rgba(244,201,93,.55)}
+
+/* Pie con nieve */
+html.xmas footer{position:relative;margin-top:30px;padding-top:56px;border-top:0;background:linear-gradient(180deg,rgba(143,13,24,.18),transparent)}
+html.xmas footer::before{content:"";position:absolute;left:0;right:0;top:0;height:16px;pointer-events:none;background:radial-gradient(circle at 14px 0,#fff 13px,transparent 14px) 0 0/28px 16px repeat-x,linear-gradient(#fff,#fff) 0 0/100% 3px no-repeat}
+
+/* Barra, trineo, nieve */
+#afNav{position:relative;display:flex;align-items:center;justify-content:center;min-height:38px;padding:6px 44px 6px 16px;background:linear-gradient(90deg,#3a0a0e,#8f0d18 50%,#3a0a0e);border-bottom:1px solid rgba(244,201,93,.45);color:#f6e7c1;font-size:13.5px;font-weight:600;line-height:1.35;text-align:center}
+#afNav b{color:#f4c95d}
+#afNavX{position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:0;color:#f6e7c1;font-size:20px;line-height:1;padding:8px 12px;cursor:pointer}
+.afHatWrap{position:relative;display:inline-block;line-height:0}
+.afHat{position:absolute;left:var(--hx,17%);top:var(--hy,-12%);width:var(--hw,45%);aspect-ratio:100/80;background:var(--hat) center/contain no-repeat;transform:rotate(-12deg);transform-origin:50% 100%;pointer-events:none;z-index:2}
+#afSleigh{position:fixed;top:112px;left:0;width:260px;z-index:4;pointer-events:none;transform:translateX(-320px);animation:afFly 16s linear 2.5s 1 both}
+#afSleigh svg{display:block;width:100%;height:auto;filter:drop-shadow(0 6px 10px rgba(0,0,0,.35));animation:afBob 2.6s ease-in-out infinite}
+@keyframes afFly{from{transform:translateX(-320px)}to{transform:translateX(calc(100vw + 40px))}}
+@keyframes afBob{0%,100%{transform:translateY(0) rotate(-1.5deg)}50%{transform:translateY(-7px) rotate(1.5deg)}}
+@media(max-width:720px){#afSleigh{width:190px;top:100px}}
+#afSnow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
+#afSnowBtn{position:fixed;left:12px;bottom:14px;z-index:30;width:38px;height:38px;border-radius:50%;border:1px solid rgba(244,201,93,.6);background:rgba(6,23,19,.88);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);font-size:16px;line-height:1;cursor:pointer}
+#afSnowBtn[aria-pressed=false]{opacity:.55;filter:grayscale(1)}
+@media(prefers-reduced-motion:reduce){#afSleigh,#afSnow{display:none!important}}
