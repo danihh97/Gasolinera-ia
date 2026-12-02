@@ -128,6 +128,10 @@ function pagina({ title, desc, path, h1, lead, upd, body, ld }) {
 <link rel="stylesheet" href="/seo.css">
 <link rel="stylesheet" href="/ranking.css">
 <script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@graph": ld }).replace(/</g, "\\u003c")}</script>
+<script>
+  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+</script>
+<script defer src="/_vercel/insights/script.js"></script>
 </head>
 <body>
 <header><div class="wrap"><a class="logo" href="/" aria-label="AhorraFuel inicio"><img class="lg" src="/IMG_6106.png" alt="AhorraFuel" width="48" height="48"><span class="wm">Ahorra<span>Fuel</span></span></a><a class="btn p sm" href="/#buscar" aria-label="Buscar gasolineras">Buscar</a></div></header>
