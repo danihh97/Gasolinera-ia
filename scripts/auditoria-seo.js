@@ -1,4 +1,3 @@
-!/usr/bin/env node
 'use strict';
 
 // Auditor SEO estático de AhorraFuel. Solo lee archivos y genera un informe.
