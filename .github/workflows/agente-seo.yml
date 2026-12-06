@@ -1,0 +1,40 @@
+
+name: Agente SEO AhorraFuel (solo lectura)
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 7 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: agente-seo-auditoria
+  cancel-in-progress: true
+
+jobs:
+  auditoria:
+    name: Auditoría SEO sin modificar el sitio
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar repositorio en modo lectura
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Preparar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Ejecutar auditoría estática
+        run: node scripts/auditoria-seo.js
+
+      - name: Guardar informe como artefacto privado de la ejecución
+        uses: actions/upload-artifact@v4
+        with:
+          name: informe-seo-ahorrafuel-${{ github.run_number }}
+          path: auditoria-seo-report/informe-seo.md
+          if-no-files-found: error
+          retention-days: 30
