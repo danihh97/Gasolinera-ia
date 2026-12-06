@@ -35,6 +35,7 @@ const LEGADO = [
 ];
 
 const POPULARES = ["28","08","46","41","29","03","50","30","35","38","07","15"];
+const MES3 = ["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
 const MESES = ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
 
 const norm = s => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
@@ -60,9 +61,9 @@ async function cargar() {
 
 function fechaInfo(txt) {
   const m = String(txt || "").match(/(\d{1,2})\/(\d{1,2})\/(\d{4})\s+(\d{1,2}):(\d{2})/);
-  if (!m) { const h = new Date(); return { iso: h.toISOString().slice(0, 10), largo: "hoy" }; }
+  if (!m) { const h = new Date(); return { iso: h.toISOString().slice(0, 10), largo: "hoy", corta: `${h.getDate()} ${MES3[h.getMonth()]}` }; }
   const [, d, mo, y, h, mi] = m;
-  return { iso: `${y}-${mo.padStart(2, "0")}-${d.padStart(2, "0")}`, largo: `${+d} de ${MESES[+mo - 1]} de ${y}, ${+h}:${mi} h` };
+  return { iso: `${y}-${mo.padStart(2, "0")}-${d.padStart(2, "0")}`, largo: `${+d} de ${MESES[+mo - 1]} de ${y}, ${+h}:${mi} h`, corta: `${+d} ${MES3[+mo - 1]}` };
 }
 
 function agrupar(data) {
@@ -102,6 +103,7 @@ const elige = (...t) => t.find(x => x.length <= 66) || t[t.length - 1];
 const mapa = e => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${e.nombre} ${e.dir} ${e.mun}`)}`;
 
 /* ---------- plantilla ---------- */
+const SITE_LD = { "@type": "WebSite", "@id": `${SITE}/#website`, url: SITE, name: "AhorraFuel", inLanguage: "es-ES", publisher: { "@type": "Organization", name: "AhorraFuel", url: SITE, logo: `${SITE}/favicon-192x192.png` } };
 function pagina({ title, desc, path, h1, lead, upd, body, ld }) {
   const url = SITE + path;
   return `<!DOCTYPE html>
@@ -127,7 +129,7 @@ function pagina({ title, desc, path, h1, lead, upd, body, ld }) {
 <link rel="stylesheet" href="/styles.css">
 <link rel="stylesheet" href="/seo.css">
 <link rel="stylesheet" href="/ranking.css">
-<script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@graph": ld }).replace(/</g, "\\u003c")}</script>
+<script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@graph": [SITE_LD, ...ld] }).replace(/</g, "\\u003c")}</script>
 </head>
 <body>
 <header><div class="wrap"><a class="logo" href="/" aria-label="AhorraFuel inicio"><img class="lg" src="/IMG_6106.png" alt="AhorraFuel" width="48" height="48"><span class="wm">Ahorra<span>Fuel</span></span></a><a class="btn p sm" href="/#buscar" aria-label="Buscar gasolineras">Buscar</a></div></header>
@@ -150,8 +152,8 @@ const migas = items => ({
 });
 
 /* Ranking en tarjetas compactas: top 20, con las 5 primeras visibles y el resto en "Ver más" */
-function tabla(l, c, titulo) {
-  const filas = top(l, c.k, 20);
+function tabla(l, c, titulo, n = 20) {
+  const filas = top(l, c.k, n);
   if (!filas.length) return "";
   const medalla = ["🥇", "🥈", "🥉"];
   const etiqueta = i => i === 0 ? "🥇 Más barata" : (medalla[i] ? `${medalla[i]} #${i + 1}` : `#${i + 1}`);
@@ -279,6 +281,12 @@ ${f.map(([i, t]) => `<li><span class="fi" aria-hidden="true">${i}</span><span>${
 </ul>`;
 }
 
+function bloque24h(l, et) {
+  const l24 = l.filter(e => /24\s*H/i.test(e.horario));
+  if (l24.length < 2) return "";
+  return tabla(l24, COMB[0], `Gasolineras 24 horas más baratas ${et}`, 10);
+}
+
 function rankCiudades(p, cs) {
   const l = cs.map(c => ({ c, r: resumen(c.est, "95") })).filter(x => x.r && x.r.n >= 3).sort((a, b) => a.r.avg - b.r.avg);
   if (l.length < 6) return "";
@@ -331,16 +339,18 @@ function ciudades(p) {
 function paginaProvincia(p, cs, fecha) {
   const r95 = resumen(p.est, "95"), t95 = top(p.est, "95", 1)[0];
   const et = `en ${p.name}`;
-  const title = r95 ? elige(`Gasolineras más baratas hoy en ${p.name}: 95 desde ${eur(r95.min)} €/L`, `Gasolineras baratas hoy en ${p.name}: 95 desde ${eur(r95.min)} €/L`, `Gasolineras baratas hoy en ${p.name}`) : `Gasolineras más baratas hoy en ${p.name}`;
+  const title = r95 ? elige(`Gasolineras más baratas hoy en ${p.name} (${fecha.corta}): 95 desde ${eur(r95.min)} €/L`, `Gasolineras más baratas hoy en ${p.name}: 95 desde ${eur(r95.min)} €/L`, `Gasolineras baratas hoy en ${p.name}: 95 desde ${eur(r95.min)} €/L`, `Gasolineras baratas hoy en ${p.name}`) : `Gasolineras más baratas hoy en ${p.name}`;
   const desc = `Precios hoy de gasolina 95, 98 y gasoil (diésel) ${et}, actualizados el ${fecha.largo}.${t95 ? ` La gasolina 95 más barata está en ${t95.mun} a ${eur(t95.p["95"])} €/L.` : ""} Compara ${p.est.length} gasolineras.`;
   const resp = respuesta(p.est, et);
   const faqs = faqsZona(p.name, p.est, fecha.largo, et);
   const mg = migas([{ nombre: "Inicio", url: "/" }, { nombre: "Gasolineras baratas", url: "/gasolineras-baratas.html" }, { nombre: p.name, self: urlProv(p) }]);
   const lista = cs.length ? `<h2>Gasolineras por ciudad en ${esc(p.name)}</h2><ul class="cities">${cs.slice(0, 60).map(c => { const r = resumen(c.est, "95"); return `<li><a href="${c.url}"><span>${esc(c.nombre)}</span><small>${c.est.length} gasolineras${r ? ` · 95 desde ${eur(r.min)}` : ""}</small></a></li>`; }).join("")}</ul>` : "";
   const pop = POPULARES.filter(c => c !== p.code).slice(0, 8).map(c => PROV[c]).map(q => `<a href="${urlProv(q)}">${esc(q.name)}</a>`).join("");
-  const html = `${cards(p.est)}
+  const html = `<h2>Precio de la gasolina y el gasoil hoy ${et}</h2>
+${cards(p.est)}
 ${bloqueResumen(analisis(p.est, NAC["95"], "España", et), et)}
 ${COMB.map(c => tabla(p.est, c, `${c.nombre} ${c.k === "diesel" ? "más barato" : "más barata"} ${et}`)).join("\n")}
+${bloque24h(p.est, et)}
 ${rankCiudades(p, cs)}
 ${tablaMarcas(p.est, et)}
 ${lista}
@@ -351,7 +361,7 @@ ${faqHtml(faqs)}
     title, desc: resp ? resp.desc : desc, path: urlProv(p), h1: `Gasolineras más baratas hoy ${et}`,
     lead: resp ? resp.lead : `Ranking de las gasolineras más baratas ${et} para gasolina 95, gasolina 98 y gasoil (diésel), con datos oficiales de ${p.est.length} estaciones de servicio.`,
     upd: fecha.largo, body: { crumbs: mg.html, html },
-    ld: [mg.ld, { "@type": "WebPage", name: title, url: SITE + urlProv(p), dateModified: fecha.iso }, itemList(p.est, COMB[0]), faqLd(faqs)]
+    ld: [mg.ld, { "@type": "WebPage", name: title, url: SITE + urlProv(p), dateModified: fecha.iso, inLanguage: "es-ES", isPartOf: { "@id": `${SITE}/#website` } }, itemList(p.est, COMB[0]), faqLd(faqs)]
   });
 }
 
@@ -359,7 +369,7 @@ function paginaCiudad(p, c, cs, fecha) {
   const r95 = resumen(c.est, "95"), t95 = top(c.est, "95", 1)[0];
   const et = `en ${c.nombre}`;
   const zona = c.key === norm(p.name) ? c.nombre : `${c.nombre} (${p.name})`;
-  const title = r95 ? elige(`Gasolineras más baratas hoy en ${zona}: 95 desde ${eur(r95.min)} €/L`, `Gasolineras baratas hoy en ${zona}: 95 desde ${eur(r95.min)} €/L`, `Gasolineras baratas hoy en ${c.nombre}: 95 desde ${eur(r95.min)} €/L`) : `Gasolineras más baratas hoy en ${zona}`;
+  const title = r95 ? elige(`Gasolineras más baratas hoy en ${zona} (${fecha.corta}): 95 desde ${eur(r95.min)} €/L`, `Gasolineras más baratas hoy en ${zona}: 95 desde ${eur(r95.min)} €/L`, `Gasolineras baratas hoy en ${zona}: 95 desde ${eur(r95.min)} €/L`, `Gasolineras baratas hoy en ${c.nombre}: 95 desde ${eur(r95.min)} €/L`) : `Gasolineras más baratas hoy en ${zona}`;
   const desc = `Compara los precios de hoy de gasolina 95, 98 y gasoil (diésel) ${et} (${p.name}), actualizados el ${fecha.largo}.${t95 ? ` La gasolina 95 más barata está a ${eur(t95.p["95"])} €/L.` : ""} ${c.est.length} gasolineras.`;
   const resp = respuesta(c.est, et);
   const faqs = faqsZona(c.nombre, c.est, fecha.largo, et);
@@ -367,20 +377,22 @@ function paginaCiudad(p, c, cs, fecha) {
   const otras = cs.filter(x => x !== c).slice(0, 8).map(x => `<a href="${x.url}">${esc(x.nombre)}</a>`).join("");
   const rProv = resumen(p.est, "95");
   const v = vecinas(c, cs);
-  const html = `${cards(c.est)}
+  const html = `<h2>Precio de la gasolina y el gasoil hoy ${et}</h2>
+${cards(c.est)}
 ${bloqueResumen([...analisis(c.est, rProv, `la provincia de ${p.name}`, et), ...parrafo2(c, v, et)], et)}
 ${COMB.map(k => tabla(c.est, k, `${k.nombre} ${k.k === "diesel" ? "más barato" : "más barata"} ${et}`)).join("\n")}
+${bloque24h(c.est, et)}
 ${tablaMarcas(c.est, et)}
 ${tablaCP(c)}
 ${tablaCercanas(c, v)}
 ${faqHtml(faqs)}
 <div class="cta-s"><h2>Busca cerca de ti</h2><p>Ordena las gasolineras por precio o por distancia con el buscador de AhorraFuel.</p><a class="btn p" href="/?provincia=${p.code}&amp;combustible=95#buscar">Buscar gasolineras</a></div>
-<h2>Más gasolineras en ${esc(p.name)}</h2><div class="chips"><a href="${urlProv(p)}">Toda la provincia de ${esc(p.name)} →</a>${otras}</div>`;
+<h2>Más gasolineras en ${esc(p.name)}</h2><div class="chips"><a href="${urlProv(p)}">Toda la provincia de ${esc(p.name)} →</a><a href="/precio-gasolina-hoy.html">Precio hoy en España →</a>${otras}</div>`;
   return pagina({
     title, desc: resp ? resp.desc : desc, path: c.url, h1: `Gasolineras más baratas hoy ${et}`,
     lead: resp ? resp.lead : `Precios de gasolina 95, gasolina 98 y gasoil (diésel) ${et}, en la provincia de ${esc(p.name)}, con datos oficiales de ${c.est.length} estaciones de servicio.`,
     upd: fecha.largo, body: { crumbs: mg.html, html },
-    ld: [mg.ld, { "@type": "WebPage", name: title, url: SITE + c.url, dateModified: fecha.iso }, itemList(c.est, COMB[0]), faqLd(faqs)]
+    ld: [mg.ld, { "@type": "WebPage", name: title, url: SITE + c.url, dateModified: fecha.iso, inLanguage: "es-ES", isPartOf: { "@id": `${SITE}/#website` } }, itemList(c.est, COMB[0]), faqLd(faqs)]
   });
 }
 
