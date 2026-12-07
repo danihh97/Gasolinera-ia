@@ -1,12 +1,11 @@
+
 name: Agente SEO AhorraFuel (solo lectura)
 
 on:
   workflow_dispatch:
   schedule:
-    - cron: "0 7 * * 1" # Cada lunes a las 07:00 UTC
+    - cron: "0 7 * * 1"
 
-# Solo lectura del repositorio + permiso OIDC para solicitar un token temporal de Google.
-# No puede hacer commits, publicar cambios ni modificar el sitio.
 permissions:
   contents: read
   id-token: write
@@ -19,6 +18,7 @@ jobs:
   auditoria:
     name: Auditoría SEO y Search Console (solo lectura)
     runs-on: ubuntu-latest
+
     steps:
       - name: Descargar repositorio en modo lectura
         uses: actions/checkout@v4
@@ -28,7 +28,42 @@ jobs:
       - name: Preparar Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 24
+
+      - name: Diagnosticar identidad enviada por GitHub
+        env:
+          ACTIONS_ID_TOKEN_REQUEST_URL: ${{ env.ACTIONS_ID_TOKEN_REQUEST_URL }}
+          ACTIONS_ID_TOKEN_REQUEST_TOKEN: ${{ env.ACTIONS_ID_TOKEN_REQUEST_TOKEN }}
+          OIDC_AUDIENCE: //iam.googleapis.com/projects/585527606185/locations/global/workloadIdentityPools/ahorrafuel-github/providers/github-ahorrafuel
+        run: |
+          node <<'NODE'
+          const url = new URL(process.env.ACTIONS_ID_TOKEN_REQUEST_URL);
+          url.searchParams.set('audience', process.env.OIDC_AUDIENCE);
+
+          const response = await fetch(url, {
+            headers: {
+              Authorization: `Bearer ${process.env.ACTIONS_ID_TOKEN_REQUEST_TOKEN}`
+            }
+          });
+
+          if (!response.ok) {
+            throw new Error(`GitHub OIDC respondió HTTP ${response.status}`);
+          }
+
+          const result = await response.json();
+          const payload = JSON.parse(
+            Buffer.from(result.value.split('.')[1], 'base64url').toString()
+          );
+
+          console.log('IDENTIDAD OIDC RECIBIDA:');
+          console.log(JSON.stringify({
+            issuer: payload.iss,
+            subject: payload.sub,
+            repository: payload.repository,
+            ref: payload.ref,
+            audience: payload.aud
+          }, null, 2));
+          NODE
 
       - name: Autenticar con Google mediante Workload Identity Federation
         id: auth
@@ -44,7 +79,7 @@ jobs:
         env:
           GOOGLE_ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
 
-      - name: Guardar informe como artefacto de la ejecución
+      - name: Guardar informe como artefacto
         if: always()
         uses: actions/upload-artifact@v4
         with:
