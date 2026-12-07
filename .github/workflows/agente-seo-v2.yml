@@ -1,0 +1,54 @@
+name: AhorraFuel SEO Agent 2.0 (solo lectura)
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 7 * * 1"
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: agente-seo-v2-auditoria
+  cancel-in-progress: true
+
+jobs:
+  auditoria:
+    name: Oportunidades SEO y Search Console (solo lectura)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar repositorio en modo lectura
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Preparar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Autenticar con Google mediante Workload Identity Federation
+        id: auth
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: projects/585527606185/locations/global/workloadIdentityPools/ahorrafuel-github/providers/github-ahorrafuel
+          service_account: ahorrafuel-seo-lectura@project-5803140c-be52-48c6-bec.iam.gserviceaccount.com
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/webmasters.readonly
+
+      - name: Ejecutar SEO Agent 2.0
+        run: node scripts/agente-seo-v2.js
+        env:
+          GOOGLE_ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
+          GSC_PROPERTY: sc-domain:ahorrafuel.es
+          SEO_BASE_URL: https://ahorrafuel.es
+
+      - name: Guardar informe y datos de oportunidades
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ahorrafuel-seo-v2-${{ github.run_number }}
+          path: auditoria-seo-v2-report/
+          if-no-files-found: warn
+          retention-days: 30
