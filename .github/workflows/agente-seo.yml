@@ -1,13 +1,15 @@
-
 name: Agente SEO AhorraFuel (solo lectura)
 
 on:
   workflow_dispatch:
   schedule:
-    - cron: "0 7 * * 1"
+    - cron: "0 7 * * 1" # Cada lunes a las 07:00 UTC
 
+# Solo lectura del repositorio + permiso OIDC para solicitar un token temporal de Google.
+# No puede hacer commits, publicar cambios ni modificar el sitio.
 permissions:
   contents: read
+  id-token: write
 
 concurrency:
   group: agente-seo-auditoria
@@ -15,7 +17,7 @@ concurrency:
 
 jobs:
   auditoria:
-    name: Auditoría SEO sin modificar el sitio
+    name: Auditoría SEO y Search Console (solo lectura)
     runs-on: ubuntu-latest
     steps:
       - name: Descargar repositorio en modo lectura
@@ -28,13 +30,25 @@ jobs:
         with:
           node-version: 20
 
-      - name: Ejecutar auditoría estática
-        run: node scripts/auditoria-seo.js
+      - name: Autenticar con Google mediante Workload Identity Federation
+        id: auth
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: projects/585527606185/locations/global/workloadIdentityPools/ahorrafuel-github/providers/github-ahorrafuel
+          service_account: ahorrafuel-seo-lectura@project-5803140c-be52-48c6-bec.iam.gserviceaccount.com
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/webmasters.readonly
 
-      - name: Guardar informe como artefacto privado de la ejecución
+      - name: Ejecutar auditoría SEO y consultar Search Console
+        run: node scripts/auditoria-seo.js
+        env:
+          GOOGLE_ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
+
+      - name: Guardar informe como artefacto de la ejecución
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: informe-seo-ahorrafuel-${{ github.run_number }}
           path: auditoria-seo-report/informe-seo.md
-          if-no-files-found: error
+          if-no-files-found: warn
           retention-days: 30
