@@ -42,22 +42,52 @@
 .seo ul.facts li{display:flex;gap:10px;align-items:flex-start;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:10px 14px;font-size:.95rem;line-height:1.4}
 .seo ul.facts .fi{flex:0 0 auto;font-size:1.15rem;line-height:1.3}
 
-/* ---- Lista única con los 3 precios y selector de combustible ---- */
-.u-wrap .fuel-tabs{display:none}
-.u-wrap.js .fuel-tabs{display:flex;gap:8px;margin:0 0 12px}
-.fuel-tabs button{flex:1 1 0;min-height:44px;padding:8px 10px;border-radius:12px;border:2px solid rgba(255,255,255,.14);background:rgba(255,255,255,.07);color:#fff;font:inherit;font-weight:800;font-size:.9rem;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.fuel-tabs button[aria-pressed="true"]{border-color:#3fd34f;background:rgba(63,211,79,.18);color:#7be68a}
+/* ---- Selector de combustible + lista única (ranking arriba, compacto) ---- */
+.u-wrap .af-sel{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 10px}
+.af-sel button{display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-width:0;padding:10px 10px 9px;border-radius:14px;border:2px solid rgba(255,255,255,.14);background:rgba(255,255,255,.07);color:#fff;font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.af-sel button span{font-size:.72rem;font-weight:700;color:#a9c0b6;line-height:1.2}
+.af-sel button b{font-size:1.15rem;font-weight:800;line-height:1.15;white-space:nowrap}
+.af-sel button b small{font-size:.65rem;font-weight:700;color:#a9c0b6;margin-left:2px}
+.af-sel button i{font-style:normal;font-size:.68rem;color:#a9c0b6}
+.af-sel button[aria-pressed="true"]{border-color:#3fd34f;background:rgba(63,211,79,.16)}
+.af-sel button[aria-pressed="true"] b{color:#7be68a}
+.u-wrap:not(.js) .af-sel button{cursor:default}
+.u-wrap .af-bar{display:none}
+.u-wrap.js .af-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 12px}
+.af-hint{color:#a9c0b6;font-size:.8rem}
+.af-fx{padding:8px 12px;border-radius:999px;border:2px solid rgba(255,255,255,.18);background:rgba(255,255,255,.07);color:#fff;font:inherit;font-weight:800;font-size:.82rem;cursor:pointer;white-space:nowrap;-webkit-tap-highlight-color:transparent}
+.af-fx[aria-pressed="true"]{border-color:#3fd34f;background:rgba(63,211,79,.18);color:#7be68a}
+.rank .af-hide,.af-hide{display:none!important}
 
-/* Precios de los tres combustibles dentro de cada tarjeta */
+/* tarjetas compactas dentro de la lista única */
+.rank.u .rc{padding:11px 13px 12px;gap:3px}
+.rank.u .rc-p{font-size:1.45rem}
+.rank.u .rc-n{font-size:1rem}
+.rank.u .rc-a{font-size:.82rem}
+.rank.u .rc-go{margin-top:3px;padding:8px 12px;font-size:.88rem}
 .rank .pp{list-style:none;margin:4px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-.rank .pp li{display:flex;flex-direction:column;align-items:center;gap:1px;background:#f1f5f9;border:2px solid transparent;border-radius:10px;padding:5px 4px;min-width:0}
-.rank .pp li span{font-size:.7rem;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.03em}
-.rank .pp li b{font-size:.95rem;font-weight:800;color:#0b1a24;white-space:nowrap}
+.rank .pp li{display:flex;flex-direction:column;align-items:center;gap:0;background:#f1f5f9;border:2px solid transparent;border-radius:10px;padding:4px 4px;min-width:0}
+.rank .pp li span{font-size:.68rem;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.03em}
+.rank .pp li b{font-size:.92rem;font-weight:800;color:#0b1a24;white-space:nowrap}
 .rank .pp li.on{background:#e8f5e9;border-color:#3fd34f}
-.rank .pp li.on span{color:#1b7a2e}
-.rank .pp li.on b{color:#1b7a2e}
-
-/* Con JavaScript la lista se pliega; sin JavaScript se ve entera */
-.u-wrap.js ol.rank.u:not(.open)>li:nth-child(n+7){display:none}
+.rank .pp li.on span,.rank .pp li.on b{color:#1b7a2e}
 .u-wrap .more-b{display:block;width:100%;margin:0 0 24px;text-align:center;background:rgba(63,211,79,.12);border:2px solid #3fd34f;color:#7be68a;font:inherit;font-weight:800;padding:12px 16px;border-radius:14px;font-size:.95rem;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .u-wrap:not(.js) .more-b{display:none}
+
+/* depósito, ciudades cercanas y bloques plegables */
+.af-dep,.af-near{list-style:none;margin:0 0 8px;padding:0;display:grid;gap:8px}
+.af-dep li{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1)}
+.af-dep b{font-weight:800}
+.af-dep em{font-style:normal;font-weight:800;color:#72e62a;text-align:right}
+.af-dep span{grid-column:1/-1;color:#a9c0b6;font-size:.85rem}
+.af-near li{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1)}
+.af-near a{color:#fff;font-weight:700;text-decoration:none;min-width:0}
+.af-near a small{display:block;color:#a9c0b6;font-weight:500;font-size:.8rem}
+.af-near b{color:#72e62a;white-space:nowrap}
+.af-near span{font-weight:700;font-size:.85rem;min-width:44px;text-align:right;white-space:nowrap}
+.seo details.af-fold{margin:22px 0}
+.seo details.af-fold>summary{list-style:none;cursor:pointer;display:block;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:14px 16px;font-weight:800;font-size:1rem;-webkit-tap-highlight-color:transparent}
+.seo details.af-fold>summary::-webkit-details-marker{display:none}
+.seo details.af-fold>summary::after{content:" ▾";float:right}
+.seo details.af-fold[open]>summary::after{content:" ▴"}
+.seo details.af-fold[open]>summary{margin-bottom:12px}
