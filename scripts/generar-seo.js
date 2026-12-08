@@ -226,21 +226,11 @@ function porMarca(l) {
 function tablaMarcas(l, et) {
   const r = porMarca(l);
   if (r.length < 2) return "";
-  return `<h2>Precio de la gasolina 95 por marca ${esc(et)}</h2>
+  return `<details class="af-fold"><summary>Precio medio de la gasolina 95 por marca ${esc(et)}</summary>
 <div class="tw"><table><thead><tr><th>Marca</th><th>Gasolineras</th><th>Media €/L</th><th>Desde €/L</th></tr></thead><tbody>
 ${r.slice(0, 8).map(x => `<tr><td>${esc(x.m)}</td><td>${x.n}</td><td class="pr">${eur(x.avg)}</td><td class="pr">${eur(x.min)}</td></tr>`).join("\n")}
 </tbody></table></div>
-<p class="nota">Solo se incluyen las marcas con al menos 2 gasolineras ${esc(et)}.</p>`;
-}
-function tablaCP(c) {
-  const m = new Map();
-  for (const e of c.est) { if (!/^\d{5}$/.test(e.cp) || !Number.isFinite(e.p["95"])) continue; const x = m.get(e.cp) || []; x.push(e.p["95"]); m.set(e.cp, x); }
-  const f = [...m].filter(([, v]) => v.length >= 2).map(([cp, v]) => ({ cp, n: v.length, avg: media(v), min: Math.min(...v) })).sort((a, b) => a.avg - b.avg).slice(0, 12);
-  if (f.length < 2) return "";
-  return `<h2>Precio de la gasolina 95 por código postal en ${esc(c.nombre)}</h2>
-<div class="tw"><table><thead><tr><th>C. postal</th><th>Gasolineras</th><th>Media €/L</th><th>Desde €/L</th></tr></thead><tbody>
-${f.map(x => `<tr><td>${x.cp}</td><td>${x.n}</td><td class="pr">${eur(x.avg)}</td><td class="pr">${eur(x.min)}</td></tr>`).join("\n")}
-</tbody></table></div>`;
+<p class="nota">Solo se incluyen las marcas con al menos 2 gasolineras ${esc(et)}.</p></details>`;
 }
 function vecinas(c, cs) {
   if (!Number.isFinite(c.lat)) return [];
@@ -250,10 +240,10 @@ function tablaCercanas(c, v) {
   const mio = resumen(c.est, "95");
   if (!v.length || !mio) return "";
   return `<h2>¿Y en las ciudades cercanas a ${esc(c.nombre)}?</h2>
-<div class="tw"><table><thead><tr><th>Ciudad</th><th>Distancia</th><th>95 desde</th><th>Frente a ${esc(c.nombre)}</th></tr></thead><tbody>
-${v.map(({ x, d, r }) => { const dif = r.min - mio.min; return `<tr><td><a href="${x.url}">${esc(x.nombre)}</a></td><td>${Math.max(1, Math.round(d))} km</td><td class="pr">${eur(r.min)}</td><td class="pr">${Math.abs(dif) < 0.0005 ? "igual" : (dif < 0 ? "−" : "+") + eur(Math.abs(dif))}</td></tr>`; }).join("\n")}
-</tbody></table></div>
-<p class="nota">Precio mínimo de la gasolina 95 (€/L) en cada ciudad y diferencia con el de ${esc(c.nombre)}.</p>`;
+<ul class="af-near">
+${v.map(({ x, d, r }) => { const dif = r.min - mio.min; const igual = Math.abs(dif) < 0.0005; return `<li><a href="${x.url}">${esc(x.nombre)} <small>a ${Math.max(1, Math.round(d))} km</small></a><b>${eur(r.min)} €/L</b><span class="${igual ? "" : (dif < 0 ? "chg-down" : "chg-up")}">${igual ? "igual" : (dif < 0 ? "−" : "+") + eur(Math.abs(dif))}</span></li>`; }).join("\n")}
+</ul>
+<p class="nota">Gasolina 95 más barata de cada ciudad y diferencia con ${esc(c.nombre)}.</p>`;
 }
 function parrafo2(c, v, et) {
   const l = c.est, mio = resumen(l, "95");
@@ -292,9 +282,9 @@ function bloque24h(l, et) {
   return tabla(l24, COMB[0], `Gasolineras 24 horas más baratas ${et}`, 5);
 }
 
-/* ---------- lista única: cada gasolinera una vez, con sus 3 precios y orden por combustible ---------- */
+/* ---------- lista única: cada gasolinera una vez, con sus 3 precios; los 3 combustibles hacen de selector ---------- */
 const CORTO = { "95": "95", "98": "98", diesel: "Diésel" };
-function listaUnica(l, et) {
+function listaUnica(l, et, conMun) {
   const cand = new Map();
   for (const c of COMB) top(l, c.k, 15).forEach((e, i) => { const s = cand.get(e); if (s === undefined || i < s) cand.set(e, i); });
   const est = [...cand].sort((a, b) => a[1] - b[1]).slice(0, 40).map(x => x[0]);
@@ -302,90 +292,89 @@ function listaUnica(l, et) {
   est.sort((a, b) => (a.p["95"] ?? 99) - (b.p["95"] ?? 99) || a.nombre.localeCompare(b.nombre));
   const etiqueta = i => i === 0 ? "🥇 Más barata" : (i === 1 ? "🥈 #2" : (i === 2 ? "🥉 #3" : `#${i + 1}`));
   const tarjeta = (e, i) => {
-    const t = e.p["95"] != null;
-    const attrs = COMB.map(c => e.p[c.k] != null ? ` data-n${c.k}="${e.p[c.k]}" data-t${c.k}="${eur(e.p[c.k])}"` : "").join("");
+    const t = e.p["95"] != null, h = /24\s*H/i.test(e.horario);
+    const attrs = COMB.map(c => e.p[c.k] != null ? ` data-n${c.k}="${e.p[c.k]}" data-t${c.k}="${eur(e.p[c.k])}"` : "").join("") + (h ? ' data-h="1"' : "");
     const chips = COMB.map(c => `<li data-k="${c.k}"${c.k === "95" ? ' class="on"' : ""}><span>${CORTO[c.k]}</span><b>${e.p[c.k] != null ? eur(e.p[c.k]) : "–"}</b></li>`).join("");
-    return `<li class="rc${i === 0 && t ? " top" : ""}" data-i="${i}"${attrs}><div class="rc-h"><span class="rc-b">${t ? etiqueta(i) : "Sin precio"}</span><span class="rc-p"><span class="pv">${t ? eur(e.p["95"]) : "–"}</span><small>€/L</small></span></div><p class="rc-n">${esc(e.nombre)}</p><p class="rc-a">📍 ${esc(e.dir)}${e.cp ? ", " + esc(e.cp) : ""}</p><p class="rc-m">${esc(e.mun)}${/24\s*H/i.test(e.horario) ? " · 🕐 24 h" : ""}</p><ul class="pp" aria-label="Precios por combustible">${chips}</ul><a class="rc-go" href="${esc(mapa(e))}" target="_blank" rel="nofollow noopener">🗺️ Cómo llegar</a></li>`;
+    const meta = [conMun ? esc(e.mun) : "", h ? "🕐 24 h" : ""].filter(Boolean).join(" · ");
+    return `<li class="rc${i === 0 && t ? " top" : ""}" data-i="${i}"${attrs}><div class="rc-h"><span class="rc-b">${t ? etiqueta(i) : "Sin precio"}</span><span class="rc-p"><span class="rc-v">${t ? eur(e.p["95"]) : "–"}</span><small>€/L</small></span></div><p class="rc-n">${esc(e.nombre)}</p><p class="rc-a">📍 ${esc(e.dir)}${e.cp ? ", " + esc(e.cp) : ""}</p>${meta ? `<p class="rc-m">${meta}</p>` : ""}<ul class="pp" aria-label="Precios por combustible">${chips}</ul><a class="rc-go" href="${esc(mapa(e))}" target="_blank" rel="nofollow noopener">🗺️ Cómo llegar</a></li>`;
   };
-  const titulo = `Gasolineras más baratas ${et}: gasolina 95, 98 y diésel`;
+  const sel = COMB.map(c => { const r = resumen(l, c.k); return `<button type="button" data-k="${c.k}" aria-pressed="${c.k === "95"}"><span>${esc(c.nombre)}</span><b>${r ? eur(r.min) : "–"}<small>€/L</small></b><i>${r ? `media ${eur(r.avg)}` : "sin datos"}</i></button>`; }).join("");
+  const titulo = `Precio de la gasolina y el gasoil hoy ${et}`;
   return `<h2>${esc(titulo)}</h2>
 <div class="u-wrap" id="rk-u">
-<div class="fuel-tabs" role="group" aria-label="Ordenar por combustible"><button type="button" data-k="95" aria-pressed="true">Gasolina 95</button><button type="button" data-k="98" aria-pressed="false">Gasolina 98</button><button type="button" data-k="diesel" aria-pressed="false">Diésel</button></div>
-<ol class="rank u" aria-label="${esc(titulo)}">
+<div class="af-sel" role="group" aria-label="Elige el combustible">${sel}</div>
+<div class="af-bar"><span class="af-hint">Toca un combustible para ordenar</span><button type="button" class="af-fx" aria-pressed="false">🕐 Solo 24 h</button></div>
+<ol class="rank u" aria-label="Gasolineras más baratas ${esc(et)}">
 ${est.map(tarjeta).join("\n")}
 </ol>
 </div>
 <script>(${initLista.toString()})();</script>`;
 }
-/* Se ejecuta en el navegador: ordena las tarjetas según el combustible elegido y pliega la lista */
+/* Se ejecuta en el navegador: ordena, filtra por 24 h y pliega la lista */
 function initLista() {
   var w = document.getElementById("rk-u"); if (!w) return;
-  var l = w.querySelector("ol.rank"), tabs = w.querySelectorAll(".fuel-tabs button");
-  var cs = Array.prototype.slice.call(l.children), k = "95", MAX = 6;
+  var l = w.querySelector("ol.rank"), sel = w.querySelectorAll(".af-sel button"), fx = w.querySelector(".af-fx");
+  var cs = Array.prototype.slice.call(l.children), k = "95", MAX = 6, only24 = false, open = false;
   w.classList.add("js");
   var more = document.createElement("button"); more.type = "button"; more.className = "more-b";
   l.parentNode.insertBefore(more, l.nextSibling);
+  var n24 = cs.filter(function (c) { return c.getAttribute("data-h") === "1"; }).length;
+  if (n24 === 0 || n24 === cs.length) fx.style.display = "none"; else fx.textContent = "🕐 Solo 24 h (" + n24 + ")";
   function lab(i) { return i === 0 ? "🥇 Más barata" : i === 1 ? "🥈 #2" : i === 2 ? "🥉 #3" : "#" + (i + 1); }
-  function txt() { var n = cs.length - MAX; more.textContent = l.classList.contains("open") ? "Ver menos" : "Ver las otras " + n + " gasolineras"; more.style.display = n > 0 ? "" : "none"; }
   function render() {
     cs.sort(function (a, b) {
       var x = parseFloat(a.getAttribute("data-n" + k)), y = parseFloat(b.getAttribute("data-n" + k));
       if (isNaN(x)) x = 99; if (isNaN(y)) y = 99;
       return x - y || a.getAttribute("data-i") - b.getAttribute("data-i");
     });
-    cs.forEach(function (c, i) {
+    var total = 0;
+    cs.forEach(function (c) {
       l.appendChild(c);
-      var t = c.getAttribute("data-t" + k);
-      c.querySelector(".rc-b").textContent = t ? lab(i) : "Sin precio";
-      c.querySelector(".pv").textContent = t || "–";
-      c.classList.toggle("top", i === 0 && !!t);
+      var t = c.getAttribute("data-t" + k), pass = !only24 || c.getAttribute("data-h") === "1", idx = total;
+      if (pass) total += 1;
+      c.querySelector(".rc-b").textContent = t ? lab(idx) : "Sin precio";
+      c.querySelector(".rc-v").textContent = t || "–";
+      c.classList.toggle("top", pass && idx === 0 && !!t);
+      c.classList.toggle("af-hide", !pass || (!open && idx >= MAX));
       Array.prototype.forEach.call(c.querySelectorAll(".pp li"), function (li) { li.classList.toggle("on", li.getAttribute("data-k") === k); });
     });
+    var n = total - MAX;
+    more.style.display = n > 0 ? "" : "none";
+    more.textContent = open ? "Ver menos" : "Ver las otras " + n + " gasolineras";
   }
-  Array.prototype.forEach.call(tabs, function (b) {
+  Array.prototype.forEach.call(sel, function (b) {
     b.addEventListener("click", function () {
       k = b.getAttribute("data-k");
-      Array.prototype.forEach.call(tabs, function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
+      Array.prototype.forEach.call(sel, function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
       render();
     });
   });
-  more.addEventListener("click", function () { l.classList.toggle("open"); txt(); });
-  render(); txt();
+  fx.addEventListener("click", function () { only24 = !only24; fx.setAttribute("aria-pressed", only24 ? "true" : "false"); render(); });
+  more.addEventListener("click", function () { open = !open; render(); });
+  render();
 }
 
-/* ---------- cuánto cuesta llenar el depósito ---------- */
+/* ---------- cuánto cuesta llenar el depósito (50 L) ---------- */
 function tablaDeposito(l, et) {
   const f = x => eur(x * 50, 2);
-  const filas = COMB.map(c => { const r = resumen(l, c.k); return r && r.n >= 2 ? `<tr><td>${c.nombre}</td><td class="pr">${f(r.min)} €</td><td>${f(r.avg)} €</td><td>${f(r.max)} €</td><td class="pr">${f(r.max - r.min)} €</td></tr>` : ""; }).filter(Boolean);
+  const filas = COMB.map(c => { const r = resumen(l, c.k); return r && r.n >= 2 ? `<li><b>${c.nombre}</b><em>Ahorras ${f(r.max - r.min)} €</em><span>De ${f(r.min)} € a ${f(r.max)} €</span></li>` : ""; }).filter(Boolean);
   if (!filas.length) return "";
   return `<h2>Cuánto cuesta llenar el depósito ${esc(et)}</h2>
-<div class="tw"><table><thead><tr><th>Combustible</th><th>Más barata</th><th>Media</th><th>Más cara</th><th>Ahorras</th></tr></thead><tbody>
+<ul class="af-dep">
 ${filas.join("\n")}
-</tbody></table></div>
-<p class="nota">Coste de repostar 50 litros. «Ahorras» es la diferencia entre la gasolinera más cara y la más barata ${esc(et)}.</p>`;
+</ul>
+<p class="nota">Repostar 50 litros: de la gasolinera más barata a la más cara ${esc(et)}.</p>`;
 }
 
-/* ---------- texto propio de la zona, generado con sus datos ---------- */
-function listaCP(l) {
-  const m = new Map();
-  for (const e of l) { if (!/^\d{5}$/.test(e.cp) || !Number.isFinite(e.p["95"])) continue; const x = m.get(e.cp) || []; x.push(e.p["95"]); m.set(e.cp, x); }
-  return [...m].filter(([, v]) => v.length >= 2).map(([cp, v]) => ({ cp, n: v.length, avg: media(v) })).sort((a, b) => a.avg - b.avg);
-}
-function textoZona(l, et, conCP) {
-  const t95 = top(l, "95", 1)[0];
-  if (!t95) return "";
-  const ini = et.charAt(0).toUpperCase() + et.slice(1);
-  const p = [`${ini} hay ${l.length} gasolineras de venta al público. La gasolina 95 más barata, a ${eur(t95.p["95"])} €/L, está en ${t95.nombre}${t95.cp ? ` (código postal ${t95.cp})` : ""}.`];
-  const cps = conCP ? listaCP(l) : [];
-  if (cps.length >= 2) p.push(`Por código postal, la zona con la 95 más barata de media es la ${cps[0].cp} (${eur(cps[0].avg)} €/L) y la más cara, la ${cps[cps.length - 1].cp} (${eur(cps[cps.length - 1].avg)} €/L).`);
+/* ---------- resumen corto: solo lo que ayuda a decidir ---------- */
+function resumenCorto(l, base) {
+  const f = base.filter(([i]) => ["💰", "⚖️", "📉", "📈", "🚗", "✅"].includes(i));
   const ind = independientes(l);
   if (ind) {
     const dif = ind.avgGr - ind.avgOt;
-    p.push(dif >= 0.005
-      ? `Las gasolineras de otras marcas, como ${unir(ind.nombres)}, tienen la 95 a ${eur(ind.avgOt)} €/L de media, ${eur(dif)} €/L menos que las grandes marcas (${eur(ind.avgGr)} €/L): unos ${eur(dif * 50, 2)} € menos por depósito de 50 litros.`
-      : "La diferencia de precio entre las grandes marcas y el resto es mínima en esta zona.");
+    if (dif >= 0.005) f.splice(Math.min(1, f.length), 0, ["🏷️", `Otras marcas (${unir(ind.nombres)}): la 95 sale a ${eur(ind.avgOt)} €/L de media, ${eur(dif)} €/L menos que las grandes marcas`]);
   }
-  return `<p class="ana">${esc(p.join(" "))}</p>`;
+  return f;
 }
 
 function rankCiudades(p, cs) {
@@ -419,7 +408,7 @@ function respuesta(l, et) {
   if (!t95) return null;
   const lugar = t95.dir ? ` (${t95.dir})` : "";
   return {
-    lead: `La gasolina 95 más barata ${et} está hoy en ${esc(t95.nombre)}${esc(lugar)}, a ${eur(t95.p["95"])} €/L${td ? `, y el gasoil (diésel) más barato, en ${esc(td.nombre)}, a ${eur(td.p.diesel)} €/L` : ""}. Ranking con datos oficiales de ${l.length} gasolineras.`,
+    lead: `La gasolina 95 más barata ${et} cuesta hoy ${eur(t95.p["95"])} €/L (${esc(t95.nombre)})${td ? ` y el diésel, desde ${eur(td.p.diesel)} €/L` : ""}.`,
     desc: `La gasolina 95 más barata ${et} está hoy a ${eur(t95.p["95"])} €/L${lugar}.${td ? ` Gasoil desde ${eur(td.p.diesel)} €/L.` : ""} Datos oficiales del Ministerio.`
   };
 }
@@ -452,12 +441,8 @@ function paginaProvincia(p, cs, fecha) {
   const mg = migas([{ nombre: "Inicio", url: "/" }, { nombre: "Gasolineras baratas", url: "/gasolineras-baratas.html" }, { nombre: p.name, self: urlProv(p) }]);
   const lista = cs.length ? `<h2>Gasolineras por ciudad en ${esc(p.name)}</h2><ul class="cities">${cs.slice(0, 60).map(c => { const r = resumen(c.est, "95"); return `<li><a href="${c.url}"><span>${esc(c.nombre)}</span><small>${c.est.length} gasolineras${r ? ` · 95 desde ${eur(r.min)}` : ""}</small></a></li>`; }).join("")}</ul>` : "";
   const pop = POPULARES.filter(c => c !== p.code).slice(0, 8).map(c => PROV[c]).map(q => `<a href="${urlProv(q)}">${esc(q.name)}</a>`).join("");
-  const html = `<h2>Precio de la gasolina y el gasoil hoy ${et}</h2>
-${cards(p.est)}
-${bloqueResumen(analisis(p.est, NAC["95"], "España", et), et)}
-${textoZona(p.est, et, false)}
-${listaUnica(p.est, et)}
-${bloque24h(p.est, et)}
+  const html = `${listaUnica(p.est, et, true)}
+${bloqueResumen(resumenCorto(p.est, analisis(p.est, NAC["95"], "España", et)), et)}
 ${tablaDeposito(p.est, et)}
 ${rankCiudades(p, cs)}
 ${tablaMarcas(p.est, et)}
@@ -485,15 +470,10 @@ function paginaCiudad(p, c, cs, fecha) {
   const otras = cs.filter(x => x !== c).slice(0, 8).map(x => `<a href="${x.url}">${esc(x.nombre)}</a>`).join("");
   const rProv = resumen(p.est, "95");
   const v = vecinas(c, cs);
-  const html = `<h2>Precio de la gasolina y el gasoil hoy ${et}</h2>
-${cards(c.est)}
-${bloqueResumen([...analisis(c.est, rProv, `la provincia de ${p.name}`, et), ...parrafo2(c, v, et)], et)}
-${textoZona(c.est, et, true)}
-${listaUnica(c.est, et)}
-${bloque24h(c.est, et)}
+  const html = `${listaUnica(c.est, et, false)}
+${bloqueResumen(resumenCorto(c.est, [...analisis(c.est, rProv, `la provincia de ${p.name}`, et), ...parrafo2(c, v, et)]), et)}
 ${tablaDeposito(c.est, et)}
 ${tablaMarcas(c.est, et)}
-${tablaCP(c)}
 ${tablaCercanas(c, v)}
 ${faqHtml(faqs)}
 <div class="cta-s"><h2>Busca cerca de ti</h2><p>Ordena las gasolineras por precio o por distancia con el buscador de AhorraFuel.</p><a class="btn p" href="/?provincia=${p.code}&amp;combustible=95#buscar">Buscar gasolineras</a></div>
