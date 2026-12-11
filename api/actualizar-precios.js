@@ -11,6 +11,92 @@ const ESTACIONES_EXCLUIDAS = new Set([
 // Si una actualización falla, se siguen sirviendo los datos anteriores.
 const REDIS_TTL = 24 * 60 * 60; // 24 horas
 
+const FETCH_ATTEMPTS = 3;
+const FETCH_RETRY_DELAY_MS = 1500;
+
+function sleep(ms) {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+function getErrorDetails(error) {
+  const cause = error?.cause;
+  const causeCode = cause?.code || cause?.errno || "";
+  const causeMessage = cause?.message || "";
+
+  return [
+    error?.message || String(error),
+    causeCode ? `Código: ${causeCode}` : "",
+    causeMessage && causeMessage !== error?.message
+      ? `Detalle: ${causeMessage}`
+      : ""
+  ].filter(Boolean).join(" | ");
+}
+
+/**
+ * Fetch con timeout, reintentos y errores identificados por servicio.
+ * Reintenta errores de red, HTTP 429 y HTTP 5xx.
+ */
+async function fetchWithRetry(url, options = {}, config = {}) {
+  const {
+    label = "Servicio externo",
+    attempts = FETCH_ATTEMPTS,
+    timeoutMs = 20000
+  } = config;
+
+  let lastError;
+
+  for (let attempt = 1; attempt <= attempts; attempt++) {
+    try {
+      console.log(`[${label}] Intento ${attempt}/${attempts}...`);
+
+      const response = await fetch(url, {
+        ...options,
+        signal: AbortSignal.timeout(timeoutMs)
+      });
+
+      if (response.ok) {
+        console.log(`[${label}] Respuesta HTTP ${response.status}.`);
+        return response;
+      }
+
+      const responseBody = await response.text().catch(() => "");
+      const error = new Error(
+        `${label}: HTTP ${response.status}${responseBody ? ` - ${responseBody.slice(0, 500)}` : ""}`
+      );
+
+      // Los errores 4xx (salvo 429) normalmente requieren corregir
+      // credenciales o petición; repetirlos no suele ayudar.
+      if (response.status !== 429 && response.status < 500) {
+        throw error;
+      }
+
+      lastError = error;
+      console.error(`[${label}] Error temporal: ${error.message}`);
+    } catch (error) {
+      lastError = error;
+      console.error(
+        `[${label}] Fallo en intento ${attempt}/${attempts}: ${getErrorDetails(error)}`
+      );
+
+      // No repetir errores HTTP 4xx definitivos.
+      if (
+        /^.*HTTP 4\d\d/.test(error?.message || "") &&
+        !/HTTP 429/.test(error?.message || "")
+      ) {
+        throw error;
+      }
+    }
+
+    if (attempt < attempts) {
+      await sleep(FETCH_RETRY_DELAY_MS * attempt);
+    }
+  }
+
+  throw new Error(
+    `${label}: agotados ${attempts} intentos. Último error: ${getErrorDetails(lastError)}`
+  );
+}
+
 function getRedisBaseUrl() {
   const raw = process.env.UPSTASH_REDIS_REST_URL;
 
@@ -33,37 +119,41 @@ async function redisPipeline(commands) {
     throw new Error("Falta UPSTASH_REDIS_REST_TOKEN");
   }
 
-  const response = await fetch(`${baseUrl}/pipeline`, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${token}`,
-      "Content-Type": "application/json"
+  const response = await fetchWithRetry(
+    `${baseUrl}/pipeline`,
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify(commands)
     },
-    body: JSON.stringify(commands)
-  });
+    {
+      label: "UPSTASH REDIS",
+      attempts: 3,
+      timeoutMs: 20000
+    }
+  );
 
   const text = await response.text();
-
-  if (!response.ok) {
-    throw new Error(`Error de Upstash Pipeline (HTTP ${response.status}): ${text}`);
-  }
 
   let results;
 
   try {
     results = JSON.parse(text);
   } catch {
-    throw new Error(`Respuesta inválida de Upstash: ${text}`);
+    throw new Error(`UPSTASH REDIS: respuesta JSON inválida: ${text.slice(0, 500)}`);
   }
 
   if (!Array.isArray(results)) {
-    throw new Error("Respuesta inesperada de Upstash");
+    throw new Error("UPSTASH REDIS: respuesta inesperada (no es un array)");
   }
 
   const error = results.find(item => item && item.error);
 
   if (error) {
-    throw new Error(`Error en Pipeline de Upstash: ${error.error}`);
+    throw new Error(`UPSTASH REDIS: error en Pipeline: ${error.error}`);
   }
 
   return results;
@@ -152,11 +242,13 @@ function agruparPorProvincia(data) {
     idsVistos.add(idInterno);
 
     // 4. PROVINCIA
-    const provincia = String(estacion["IDProvincia"] || "").trim().padStart(2, "0");
+    const provinciaOriginal = String(estacion["IDProvincia"] || "").trim();
 
-    if (!provincia) {
+    if (!provinciaOriginal) {
       continue;
     }
+
+    const provincia = provinciaOriginal.padStart(2, "0");
 
     if (!provincias.has(provincia)) {
       provincias.set(provincia, []);
@@ -187,7 +279,6 @@ function agruparPorProvincia(data) {
       tipoVenta,
       remision: estacion["Remisión"] || ""
     });
-
   }
 
   console.log(`Estaciones oficiales recibidas: ${estaciones.length}`);
@@ -200,6 +291,27 @@ function agruparPorProvincia(data) {
 
 async function actualizarRedis(data) {
   const provincias = agruparPorProvincia(data);
+
+  // Protección: no permitir una actualización vacía que pueda dar
+  // una falsa impresión de que se han actualizado los precios.
+  if (provincias.size === 0) {
+    throw new Error(
+      "Los datos oficiales no contienen provincias con estaciones públicas válidas. Redis no se ha modificado."
+    );
+  }
+
+  let totalEstaciones = 0;
+
+  for (const estaciones of provincias.values()) {
+    totalEstaciones += estaciones.length;
+  }
+
+  if (totalEstaciones === 0) {
+    throw new Error(
+      "La descarga oficial no contiene estaciones públicas válidas. Redis no se ha modificado."
+    );
+  }
+
   const cacheTime = Date.now();
   const commands = [];
 
@@ -230,12 +342,6 @@ async function actualizarRedis(data) {
     await redisPipeline(lotes[i]);
   }
 
-  let totalEstaciones = 0;
-
-  for (const estaciones of provincias.values()) {
-    totalEstaciones += estaciones.length;
-  }
-
   console.log("Redis actualizado correctamente.");
   console.log(`Estaciones públicas válidas: ${totalEstaciones}`);
 
@@ -247,6 +353,8 @@ async function actualizarRedis(data) {
 }
 
 export default async function handler(req, res) {
+  let faseActual = "inicio";
+
   try {
     // Solo permitimos POST
     if (req.method !== "POST") {
@@ -260,6 +368,7 @@ export default async function handler(req, res) {
       console.error("Falta ACTUALIZAR_PRECIOS_TOKEN en Vercel");
 
       return res.status(500).json({
+        ok: false,
         error: "Falta configurar el token de actualización"
       });
     }
@@ -267,33 +376,50 @@ export default async function handler(req, res) {
     const authorization = req.headers.authorization || "";
 
     if (authorization !== `Bearer ${token}`) {
-      return res.status(401).json({ error: "No autorizado" });
+      return res.status(401).json({ ok: false, error: "No autorizado" });
     }
 
     console.log("Iniciando actualización automática...");
 
     // DESCARGAR DATOS OFICIALES
-    const response = await fetch(
+    faseActual = "descarga de la API oficial MITECO";
+
+    const response = await fetchWithRetry(
       "https://energia.serviciosmin.gob.es/ServiciosRestCarburantes/PreciosCarburantes/EstacionesTerrestres/",
       {
-        headers: { "User-Agent": "AhorraFuel/1.0" },
-        signal: AbortSignal.timeout(30000)
+        headers: {
+          "User-Agent": "AhorraFuel/1.0",
+          "Accept": "application/json"
+        }
+      },
+      {
+        label: "MITECO API",
+        attempts: 3,
+        timeoutMs: 25000
       }
     );
 
-    if (!response.ok) {
-      throw new Error(`La API oficial no responde (HTTP ${response.status})`);
+    let data;
+
+    try {
+      data = await response.json();
+    } catch (error) {
+      throw new Error(`MITECO API: no se pudo interpretar el JSON: ${getErrorDetails(error)}`);
     }
 
-    const data = await response.json();
-
     if (!data || !Array.isArray(data.ListaEESSPrecio)) {
-      throw new Error("La API oficial devolvió un formato inesperado.");
+      throw new Error("MITECO API: devolvió un formato inesperado (falta ListaEESSPrecio).");
+    }
+
+    if (data.ListaEESSPrecio.length === 0) {
+      throw new Error("MITECO API: devolvió cero estaciones. Redis no se modificará.");
     }
 
     console.log(`Recibidas ${data.ListaEESSPrecio.length} estaciones.`);
 
     // ACTUALIZAR REDIS
+    faseActual = "actualización de Redis Upstash";
+
     const resultado = await actualizarRedis(data);
 
     return res.status(200).json({
@@ -304,11 +430,15 @@ export default async function handler(req, res) {
       estaciones: resultado.estaciones
     });
   } catch (error) {
-    console.error("ERROR ACTUALIZANDO PRECIOS:", error);
+    const detalle = getErrorDetails(error);
+
+    console.error(`ERROR EN FASE "${faseActual}": ${detalle}`);
+    console.error(error?.stack || error);
 
     return res.status(500).json({
       ok: false,
-      error: error.message || "No se pudieron actualizar los precios."
+      fase: faseActual,
+      error: detalle || "No se pudieron actualizar los precios."
     });
   }
 }
